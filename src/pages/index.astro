@@ -1,16 +1,70 @@
 ---
 ---
-
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mis descargas</title>
+</head>
+<body>
+  <main>
+    <h1>Pega y guarda</h1>
+    <form>
+      <label for="url">Enlace de YouTube, TikTok o Instagram</label>
+      <input id="url" type="url" required placeholder="https://" />
+      <label class="check"><input id="audio" type="checkbox" /> Solo audio (MP3)</label>
+      <button>Descargar</button>
+    </form>
+    <p id="estado" role="status"></p>
+    <ul id="lista"></ul>
+  </main>
+</body>
 </html>
+
+<style is:global>
+  :root { color-scheme: light dark; --fondo: #e9f0ff; --texto: #14205c; --accion: #2b45d4; --campo: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #101638; --texto: #e9f0ff; --accion: #5a72f0; --campo: #1b2454; } }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 1.05rem/1.5 'Trebuchet MS', system-ui, sans-serif; }
+  main { max-width: 28rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  h1 { font-size: 2.8rem; line-height: 1; margin: 0 0 2rem; }
+  form { display: grid; gap: .75rem; }
+  input[type=url], button { font: inherit; padding: .9rem 1rem; border-radius: .5rem; border: 2px solid var(--accion); }
+  input[type=url] { background: var(--campo); color: var(--texto); min-width: 0; }
+  button { background: var(--accion); color: #fff; font-weight: bold; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  a { color: inherit; }
+  li { margin-bottom: .75rem; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const boton = $('button');
+    boton.disabled = true;
+    $('#lista').replaceChildren();
+    $('#estado').textContent = 'Descargando en el PC. Puede tardar unos minutos.';
+    try {
+      const r = await fetch('/api/descargar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: $('#url').value, audio: $('#audio').checked }),
+      });
+      const datos = await r.json();
+      if (!r.ok) throw new Error(datos.error);
+      for (const nombre of datos.archivos) {
+        const enlace = document.createElement('a');
+        enlace.href = `/api/archivo?${new URLSearchParams({ id: datos.id, nombre })}`;
+        enlace.textContent = `Guardar ${nombre}`;
+        const li = document.createElement('li');
+        li.append(enlace);
+        $('#lista').append(li);
+      }
+      $('#estado').textContent = 'Listo. Toca cada archivo para guardarlo.';
+    } catch (error) {
+      $('#estado').textContent = error.message;
+    } finally {
+      boton.disabled = false;
+    }
+  });
+</script>
